@@ -1,0 +1,35 @@
+name: Publish Simulacron
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simulacron-web-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'dream-unity/Simulacron' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate the static entry page and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s index.html
+          git fetch --no-tags origin refs/heads/main
+          if [[ $(git rev-parse FETCH_HEAD) != "$GITHUB_SHA" ]]; then
+            echo 'A newer main commit is available; skipping this older release.'
+            exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/web-release"
